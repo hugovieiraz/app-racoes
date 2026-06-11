@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1f7a3d" />
+  <title>Rações - Controle</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root{
+      --verde:#1f7a3d; --verde-claro:#e7f4ec; --verde-escuro:#155c2d;
+      --vermelho:#c0392b; --amarelo:#e0a800; --cinza:#f4f5f7;
+      --texto:#222; --texto-fraco:#666; --borda:#e2e4e8; --branco:#fff;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--cinza);color:var(--texto);padding-bottom:72px;}
+    h1,h2,h3{margin:0;}
+    button{font-family:inherit;cursor:pointer;}
+    input,select{font-family:inherit;font-size:16px;}
+
+    /* Cabeçalho */
+    header{background:var(--verde);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+    header h1{font-size:18px;font-weight:700;}
+    header .sub{font-size:12px;opacity:.85;}
+    header .user{font-size:12px;background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 10px;border-radius:8px;}
+
+    /* Conteúdo */
+    main{padding:16px;max-width:680px;margin:0 auto;}
+    .tela{display:none;}
+    .tela.ativa{display:block;}
+
+    /* Cartões de resumo */
+    .resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+    .card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+    .card .rotulo{font-size:12px;color:var(--texto-fraco);}
+    .card .valor{font-size:20px;font-weight:700;margin-top:4px;}
+    .card.lucro .valor{color:var(--verde);}
+    .card.deve .valor{color:var(--vermelho);}
+
+    /* Listas */
+    .item{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+    .item .nome{font-weight:600;}
+    .item .info{font-size:13px;color:var(--texto-fraco);margin-top:2px;}
+    .item .dir{text-align:right;}
+    .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;}
+    .badge.deve{background:#fdecea;color:var(--vermelho);}
+    .badge.ok{background:var(--verde-claro);color:var(--verde-escuro);}
+    .badge.baixo{background:#fff4d6;color:#8a6d00;}
+    .vazio{text-align:center;color:var(--texto-fraco);padding:30px 10px;font-size:14px;}
+
+    .secao-titulo{font-size:14px;font-weight:700;color:var(--texto-fraco);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px;}
+
+    /* Botões */
+    .btn{background:var(--verde);color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;width:100%;}
+    .btn.sec{background:#fff;color:var(--verde);border:1.5px solid var(--verde);}
+    .btn.peq{width:auto;padding:8px 12px;font-size:13px;}
+    .btn.cinza{background:#eceef1;color:#333;}
+    .btn.vermelho{background:var(--vermelho);}
+    .acoes-linha{display:flex;gap:8px;margin-top:8px;}
+
+    /* Formulário / Modal */
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-end;}
+    .modal-bg.ativa{display:flex;}
+    .modal{background:#fff;width:100%;max-width:680px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px;max-height:90vh;overflow-y:auto;}
+    .modal h2{font-size:18px;margin-bottom:14px;}
+    .campo{margin-bottom:12px;}
+    .campo label{display:block;font-size:13px;color:var(--texto-fraco);margin-bottom:4px;}
+    .campo input,.campo select{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:10px;}
+    .ajuda{font-size:12px;color:var(--texto-fraco);margin-top:4px;}
+
+    .itens-venda{border:1.5px dashed var(--borda);border-radius:10px;padding:10px;margin-bottom:12px;}
+    .item-venda{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--borda);font-size:14px;}
+    .item-venda:last-child{border-bottom:none;}
+    .item-venda .x{color:var(--vermelho);background:none;border:none;font-size:18px;}
+
+    /* Navegação inferior */
+    nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;justify-content:space-around;padding:6px 0 8px;z-index:50;}
+    nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--texto-fraco);font-size:11px;padding:4px 8px;flex:1;}
+    nav button.ativa{color:var(--verde);}
+    nav .ico{font-size:22px;line-height:1;}
+
+    /* Botão flutuante */
+    .fab{position:fixed;bottom:84px;right:18px;background:var(--verde);color:#fff;border:none;width:56px;height:56px;border-radius:50%;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:40;display:flex;align-items:center;justify-content:center;}
+
+    /* Login */
+    #login{position:fixed;inset:0;background:var(--verde);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:200;color:#fff;}
+    #login.ativa{display:flex;}
+    #login .logo{font-size:54px;margin-bottom:6px;}
+    #login h1{font-size:22px;margin-bottom:4px;}
+    #login p{opacity:.9;font-size:13px;margin:0 0 22px;text-align:center;}
+    #login .box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:340px;color:#222;}
+    #login .box input{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:10px;margin-bottom:10px;}
+    #login .erro{color:var(--vermelho);font-size:13px;margin-bottom:8px;min-height:18px;}
+    #login .alt{background:none;border:none;color:var(--verde);font-size:13px;margin-top:10px;width:100%;}
+
+    .aviso{background:#fff4d6;color:#8a6d00;font-size:13px;padding:10px 14px;text-align:center;}
+    .toast{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;}
+    .toast.mostra{opacity:1;}
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN (só aparece no modo nuvem) -->
+  <div id="login">
+    <div class="logo">🐾</div>
+    <h1>Controle de Rações</h1>
+    <p>Entre para acessar suas vendas em qualquer aparelho.</p>
+    <div class="box">
+      <div class="erro" id="loginErro"></div>
+      <input type="email" id="loginEmail" placeholder="E-mail" autocomplete="username" />
+      <input type="password" id="loginSenha" placeholder="Senha" autocomplete="current-password" />
+      <button class="btn" id="btnEntrar">Entrar</button>
+      <button class="alt" id="btnAlternar">Não tenho conta — criar agora</button>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <h1 id="tituloTela">Início</h1>
+      <div class="sub" id="modoTexto">carregando…</div>
+    </div>
+    <button class="user" id="btnSair" style="display:none;">Sair</button>
+  </header>
+
+  <div class="aviso" id="avisoLocal" style="display:none;">
+    Modo local: os dados ficam só neste aparelho. Configure a nuvem para sincronizar (veja o guia).
+  </div>
+
+  <main>
+    <!-- INÍCIO -->
+    <section class="tela ativa" id="tela-inicio">
+      <div class="resumo">
+        <div class="card"><div class="rotulo">Vendas de hoje</div><div class="valor" id="rVendasHoje">R$ 0,00</div></div>
+        <div class="card lucro"><div class="rotulo">Lucro de hoje</div><div class="valor" id="rLucroHoje">R$ 0,00</div></div>
+        <div class="card"><div class="rotulo">Vendas do mês</div><div class="valor" id="rVendasMes">R$ 0,00</div></div>
+        <div class="card deve"><div class="rotulo">Total a receber (fiado)</div><div class="valor" id="rAReceber">R$ 0,00</div></div>
+      </div>
+      <div class="secao-titulo">Avisos</div>
+      <div id="listaAvisos"></div>
+    </section>
+
+    <!-- FIADO / CLIENTES -->
+    <section class="tela" id="tela-fiado">
+      <div class="card deve" style="margin-bottom:14px;">
+        <div class="rotulo">Total que os clientes devem</div>
+        <div class="valor" id="fTotalDeve">R$ 0,00</div>
+      </div>
+      <div class="secao-titulo">Clientes</div>
+      <div id="listaClientes"></div>
+    </section>
+
+    <!-- PRODUTOS -->
+    <section class="tela" id="tela-produtos">
+      <div class="secao-titulo">Produtos / Rações</div>
+      <div id="listaProdutos"></div>
+    </section>
+
+    <!-- RELATÓRIOS -->
+    <section class="tela" id="tela-relatorios">
+      <div class="campo">
+        <label>Período</label>
+        <select id="relPeriodo">
+          <option value="hoje">Hoje</option>
+          <option value="mes" selected>Este mês</option>
+          <option value="tudo">Tudo</option>
+        </select>
+      </div>
+      <div class="resumo">
+        <div class="card"><div class="rotulo">Faturamento</div><div class="valor" id="relFat">R$ 0,00</div></div>
+        <div class="card lucro"><div class="rotulo">Lucro</div><div class="valor" id="relLucro">R$ 0,00</div></div>
+        <div class="card"><div class="rotulo">Nº de vendas</div><div class="valor" id="relQtd">0</div></div>
+        <div class="card deve"><div class="rotulo">Vendas fiado</div><div class="valor" id="relFiado">R$ 0,00</div></div>
+      </div>
+      <div class="secao-titulo">Produtos mais vendidos</div>
+      <div id="relTop"></div>
+      <div class="secao-titulo">Vendas do período</div>
+      <div id="relVendas"></div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab">+</button>
+
+  <nav>
+    <button class="ativa" data-tela="inicio"><span class="ico">🏠</span>Início</button>
+    <button data-tela="fiado"><span class="ico">📋</span>Fiado</button>
+    <button data-tela="produtos"><span class="ico">📦</span>Produtos</button>
+    <button data-tela="relatorios"><span class="ico">📊</span>Relatórios</button>
+  </nav>
+
+  <!-- Modais -->
+  <div class="modal-bg" id="modalBg"><div class="modal" id="modalConteudo"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase (nuvem). Se não configurado, o app roda em modo local automaticamente. -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
